@@ -1,0 +1,59 @@
+﻿name: tp24-smarthouse
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: tp24-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-smart-house}
+      MYSQL_USER: ${MYSQL_USER:-admin}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-admin}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./Smart_Home_back
+    image: tp24/smarthouse-backend:1.0.0
+    container_name: tp24-backend
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${MYSQL_DATABASE:-smart-house}
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "18085:8085"
+
+  frontend:
+    build: ./smartHome-front
+    image: tp24/smarthouse-frontend:1.0.0
+    container_name: tp24-frontend
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: tp24-phpmyadmin
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8081:80"
+
+volumes:
+  mysql_data:
